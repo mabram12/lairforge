@@ -772,9 +772,15 @@ const onGltf=gltf=>{setupWorld(gltf);G.state='intro';G.t=0;$('load').style.displ
  // pre-compile shaders to avoid hitches
  R.compile(scene,cam);window.__ready=true};
 const prog=e=>{if(e.total)$('load').textContent='Forging the arena… '+Math.round(e.loaded/e.total*100)+'%'};
-const fail=err=>{$('load').textContent='Could not load the arena. Check your connection and reload.';console.error(err)};
+const fail=err=>{$('load').textContent='Could not load the arena. Check your connection and reload. ('+((err&&err.message)||err)+')';console.error(err)};
 // the .glb is canonical; a .json copy (same glTF, embedded buffer) is used where .glb can't be served
-loader.load('assets/sovereign.glb',onGltf,prog,()=>loader.load('assets/sovereign.json',onGltf,prog,fail));
+// rebuild a GLB in memory from the .json copy (avoids data: URI fetches that sandboxed pages block)
+function loadJsonCopy(){fetch('assets/sovereign.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{
+  const uri=j.buffers[0].uri,b64=uri.slice(uri.indexOf(',')+1),bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));delete j.buffers[0].uri;
+  const js=new TextEncoder().encode(JSON.stringify(j)),jl=(js.length+3)&~3,bl=(bin.length+3)&~3,buf=new ArrayBuffer(12+8+jl+8+bl),dv=new DataView(buf),u8=new Uint8Array(buf);
+  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,buf.byteLength,true);dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);u8.fill(32,20,20+jl);u8.set(js,20);
+  dv.setUint32(20+jl,bl,true);dv.setUint32(24+jl,0x004E4942,true);u8.set(bin,28+jl);loader.parse(buf,'',onGltf,fail)}).catch(fail)}
+fetch('assets/sovereign.glb',{method:'HEAD'}).then(r=>{if(r.ok)loader.load('assets/sovereign.glb',onGltf,prog,loadJsonCopy);else loadJsonCopy()}).catch(loadJsonCopy);
 $('startBtn').onclick=()=>{audioInit();$('title').style.opacity=0;setTimeout(()=>$('title').style.display='none',1200);G.state='fight';G.t=0;camYaw=Math.PI;camPos.set(0,3.4,19);
  $('hud').classList.add('on');setTimeout(()=>{$('boss').classList.add('on')},1400);musicStart();setTimeout(()=>SFX.roar(),900);B.idle=2.5;
  if(!isTouch&&gl.requestPointerLock)gl.requestPointerLock()};
