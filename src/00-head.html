@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Lairforge prototype</title>
+<meta name="claude:search" content="A playable browser prototype of a boss-battle game. Walk a 3D hub with six portals and a Forge shop, then fight five bosses: two realistic 3D soulslike knights, a 2D metroidvania root creature, a bullet-hell clockwork orrery and a rhythm sea serpent. Earn embers to buy abilities, with keyboard, mouse and touch controls.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Grenze:wght@600;700&family=Karla:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ember:#ff6b4a;--bone:#f1e9da;--teal:#5fd0c0;--gold:#f3d36b;--deep:#0f2a2e;--ink:#f1e9da}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#071417;color:var(--ink);font:16px/1.45 Karla,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#c2{display:none;background:#040b0d}
+h1,h2,.disp{font-family:Grenze,Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+button{font:600 16px Karla,sans-serif;color:var(--ink);background:#173b41;border:2px solid #2c6a68;border-radius:10px;min-height:44px;padding:8px 18px;cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--teal);outline:none}
+button.hot{background:var(--ember);border-color:var(--ember);color:#1c0f0a}
+.ui{position:fixed;pointer-events:none}
+.ui button,.ui .card{pointer-events:auto}
+#title{inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#173b41 0%,#071417 70%);pointer-events:auto;padding:24px;z-index:20}
+#title .box{max-width:620px;text-align:center}
+#title h1{font-size:clamp(44px,9vw,84px);color:var(--bone)}
+#title h1 span{color:var(--ember)}
+#title p{color:#b9c7c2;margin:12px auto 22px;max-width:52ch}
+#title .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#title small{display:block;margin-top:22px;color:#7f9a96;font-size:13px}
+#top{top:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;z-index:5}
+#where{font-family:Grenze,serif;font-size:24px;text-shadow:0 2px 6px #000}
+#where small{display:block;font:600 13px Karla,sans-serif;color:#b9c7c2}
+#help{font-size:13px;color:#d9e4e0;background:#071417cc;border-radius:8px;padding:6px 10px;max-width:520px;text-align:right}
+#boss{left:50%;transform:translateX(-50%);top:62px;width:min(640px,86vw);display:none;z-index:5}
+#bname{font-family:Grenze,serif;font-size:22px;text-shadow:0 2px 4px #000;display:block;margin-bottom:4px}
+.bar{position:relative;height:12px;background:#0008;border:1px solid #fff3;border-radius:3px;overflow:hidden}
+.bar i,.bar u{position:absolute;left:0;top:0;bottom:0;display:block}
+.bar u{background:#f1e9da88}
+.bar i{z-index:1}
+#bhp{background:linear-gradient(#ff8a60,#c2391f)}
+#boss .bar{height:14px}
+#boss .mk{position:absolute;top:0;bottom:0;width:2px;background:#fff8;z-index:2}
+#pl{left:16px;bottom:18px;width:min(300px,60vw);display:none;z-index:5}
+#pl .bar{margin-top:6px}
+#php{background:linear-gradient(#ff7a6a,#b0302a)}
+#pst{background:linear-gradient(#a6f0b8,#3f9a62)}
+#pinfo{margin-top:6px;font-size:14px;display:flex;gap:14px;text-shadow:0 1px 3px #000;white-space:nowrap}
+#masks{display:flex;gap:6px}
+#masks b{width:16px;height:20px;background:var(--bone);clip-path:polygon(50% 0,100% 30%,85% 100%,15% 100%,0 30%)}
+#masks b.off{background:#ffffff26}
+#prompt{left:50%;bottom:120px;transform:translateX(-50%);background:#071417d9;border:1px solid #2c6a68;padding:8px 16px;border-radius:999px;font-weight:600;display:none;z-index:6;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#banner{left:0;right:0;top:34%;text-align:center;opacity:0;transition:opacity .4s;z-index:7}
+#banner .disp{font-size:clamp(34px,7vw,64px);text-shadow:0 3px 16px #000}
+#banner small{display:block;font-size:16px;color:#d9e4e0;margin-top:6px;text-shadow:0 1px 4px #000}
+#panel{inset:0;display:none;place-items:center;background:#000a;pointer-events:auto;z-index:15;padding:20px}
+#panel .box{background:#0f2a2e;border:2px solid #2c6a68;border-radius:16px;padding:26px 28px;max-width:460px;text-align:center}
+#panel h2{font-size:40px}
+#panel p{color:#b9c7c2;margin:10px 0 20px}
+#panel .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#cards{left:0;right:0;bottom:14px;display:none;gap:10px;padding:0 12px;z-index:9;overflow-x:auto;scrollbar-width:none}#cards>.card{flex:none}#cards>:first-child{margin-left:auto}#cards>:last-child{margin-right:auto}
+.card{background:#071417e0;border:2px solid #2c6a68;border-radius:12px;padding:10px 14px;min-width:150px;max-width:200px;cursor:pointer;text-align:left;color:var(--ink);font:inherit}
+.card b{font-family:Grenze,serif;font-size:20px;display:block;line-height:1.1}
+.card span{font-size:13px;color:#b9c7c2;display:block}
+.card em{font-style:normal;font-size:12px;font-weight:700;color:var(--gold)}
+.card.lock{opacity:.5;cursor:default}
+.card.ember{border-color:var(--ember)}.card.teal{border-color:var(--teal)}
+#labels{inset:0;z-index:4}
+.tag{position:absolute;transform:translate(-50%,-100%);text-align:center;white-space:nowrap;text-shadow:0 2px 6px #000}
+.tag b{font-family:Grenze,serif;font-size:22px;display:block}
+.tag span{font-size:13px;color:#d9e4e0}
+#flash{inset:0;background:#c0201a;opacity:0;z-index:3;transition:opacity .25s}
+#touch{inset:0;z-index:8;display:none}
+#tl{position:absolute;left:0;bottom:0;width:45%;height:65%;pointer-events:auto}
+#tr{position:absolute;right:0;top:0;width:55%;height:100%;pointer-events:auto}
+#stick{position:absolute;width:110px;height:110px;border-radius:50%;border:2px solid #ffffff40;background:#ffffff10;display:none;transform:translate(-50%,-50%)}
+#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#ffffff50}
+#btns{position:absolute;right:14px;bottom:18px;display:grid;grid-template-columns:repeat(2,64px);gap:12px;pointer-events:auto}
+#btns button{width:64px;height:64px;border-radius:50%;padding:0;font-size:13px;background:#071417aa;border-color:#ffffff40}
+#btns button.big{border-color:var(--ember)}
+#tpause{position:absolute;right:14px;top:56px;pointer-events:auto;min-height:40px;padding:4px 12px;font-size:14px;background:#071417aa}
+#rot{left:0;right:0;top:12%;text-align:center;font-size:13px;color:#b9c7c2;display:none;z-index:5}
+@media (max-width:700px){#help{display:none}#where{font-size:20px}#prompt{bottom:180px}}
+body.touch #help{display:none}
+body.souls:not(.touch) #boss{top:auto;bottom:36px}
+body.souls:not(.touch) #pl{bottom:auto;top:84px}
+body.souls #bname{font-size:20px;letter-spacing:.02em}
+body.souls .bar{border-color:#ffffff22;border-radius:1px}
+body.touch #cards{padding-right:96px}
+@media (max-height:500px){#where small{display:none}.card{min-width:110px;padding:6px 10px}.card b{font-size:17px}.card span+span{display:none}.tag span{display:none}.tag b{font-size:18px}#boss{top:50px}#bname{font-size:18px}}
+body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;background:#000;z-index:6;transition:height .5s;pointer-events:none}body::before{top:0}body::after{bottom:0}
+body.cine::before,body.cine::after{height:12vh}body.cine #pl,body.cine #btns,body.cine #help{opacity:.15}
+#skill{color:var(--gold);font-weight:700}
+#shop{inset:0;display:none;place-items:center;background:#000b;pointer-events:auto;z-index:16;padding:16px}
+#shop .box{background:#0f2a2e;border:2px solid #ff8a60;border-radius:16px;padding:20px;width:min(960px,100%);max-height:92vh;overflow:auto}
+#shop .hd{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+#shop h2{font-size:38px}#semb{font:700 20px Karla,sans-serif;color:var(--gold)}
+#sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.ab{background:#071417;border:1px solid #2c6a68;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.ab.own{border-color:var(--gold)}.ab b{font-family:Grenze,serif;font-size:21px}.ab small{color:var(--teal);font-size:13px}.ab p{margin:0 0 6px;color:#b9c7c2;font-size:14px;flex:1}
+.ab button{min-height:40px;padding:6px 12px}.ab button:disabled{opacity:.5;cursor:default}
+#shop .note{font-size:13px;color:#7f9a96;margin-top:12px}
+@media (prefers-reduced-motion:reduce){body::before,body::after{transition:none}}
+@media (prefers-reduced-motion:reduce){#banner,#flash{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="c2"></canvas>
+<div id="flash" class="ui"></div>
+<div id="labels" class="ui"></div>
+<div id="top" class="ui"><div id="where">Lairforge<small>Prototype</small></div><div id="help"></div></div>
+<div id="boss" class="ui"><b id="bname"></b><div class="bar"><u id="btrail"></u><i id="bhp"></i><span class="mk" id="bmk1"></span><span class="mk" id="bmk2"></span></div></div>
+<div id="pl" class="ui"><div class="bar" id="hpbar"><u id="phtrail"></u><i id="php"></i></div><div class="bar" id="stbar"><i id="pst"></i></div><div id="pinfo"><span id="flask"></span><div id="masks"></div><span id="lamp"></span><span id="skill"></span></div></div>
+<div id="cards" class="ui"></div>
+<div id="prompt" class="ui"></div>
+<div id="rot" class="ui">Turn your phone sideways for a bigger view</div>
+<div id="banner" class="ui"><div class="disp" id="btext"></div><small id="bsub"></small></div>
+<div id="touch" class="ui"><div id="tl"></div><div id="tr"></div><div id="stick"><i></i></div><div id="btns"></div><button id="tpause">Pause</button></div>
+<div id="panel" class="ui"><div class="box"><h2 id="ptitle"></h2><p id="psub"></p><div class="row" id="pbtns"></div></div></div>
+<div id="shop" class="ui"><div class="box"><div class="hd"><h2>The Forge</h2><span id="semb"></span><button id="sclose">Close</button></div><div id="sgrid"></div><p class="note">Embers come from fighting: a full reward for a first clear, less for repeat clears, and a little for the damage you deal even when you fall. Echoes unlock when you beat the boss they come from. Equip one active ability and press C (or Skill) in any fight.</p></div></div>
+<div id="title" class="ui"><div class="box">
+<h1>Lair<span>forge</span></h1>
+<p>Prototype build. Walk the hub, step through a portal and fight. Five bosses across four styles: two 3D soulslike duels, a metroidvania hunt, a bullet-hell orrery and a rhythm battle. Win embers and spend them in the Forge on abilities that carry into every fight.</p>
+<div class="row"><button class="hot" id="start">Enter the hub</button><button id="qs">Warden of Cinders</button><button id="qm">The Forge shop</button></div>
+<small>Best with keyboard and mouse. Touch controls appear on phones and tablets. Loading…</small>
+</div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+{
