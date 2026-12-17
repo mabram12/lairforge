@@ -233,11 +233,13 @@ SPK=new Particles(900,TX.dot,THREE.AdditiveBlending);SMK=new Particles(500,TX.do
 SMK.mat.uniforms.map.value=TX.glow;
 resize();
 const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
-loader.load('assets/sovereign.glb',gltf=>{setupWorld(gltf);G.state='intro';G.t=0;$('load').style.display='none';$('startBtn').style.display='inline-block';
+const onGltf=gltf=>{setupWorld(gltf);G.state='intro';G.t=0;$('load').style.display='none';$('startBtn').style.display='inline-block';
  // pre-compile shaders to avoid hitches
- R.compile(scene,cam);window.__ready=true},
- e=>{if(e.total)$('load').textContent='Forging the arena… '+Math.round(e.loaded/e.total*100)+'%'},
- err=>{$('load').textContent='Could not load the arena. Check your connection and reload.';console.error(err)});
+ R.compile(scene,cam);window.__ready=true};
+const prog=e=>{if(e.total)$('load').textContent='Forging the arena… '+Math.round(e.loaded/e.total*100)+'%'};
+const fail=err=>{$('load').textContent='Could not load the arena. Check your connection and reload.';console.error(err)};
+// the .glb is canonical; a .json copy (same glTF, embedded buffer) is used where .glb can't be served
+loader.load('assets/sovereign.glb',onGltf,prog,()=>loader.load('assets/sovereign.json',onGltf,prog,fail));
 $('startBtn').onclick=()=>{audioInit();$('title').style.opacity=0;setTimeout(()=>$('title').style.display='none',1200);G.state='fight';G.t=0;camYaw=Math.PI;camPos.set(0,3.4,19);
  $('hud').classList.add('on');setTimeout(()=>{$('boss').classList.add('on')},1400);musicStart();setTimeout(()=>SFX.roar(),900);B.idle=2.5;
  if(!isTouch&&gl.requestPointerLock)gl.requestPointerLock()};
