@@ -42,3 +42,10 @@ The game is one page. It's split into files in `src/`, which `build.sh` joins in
 Edit the files in `src/`, run `./build.sh`, and commit both the sources and `index.html`.
 
 Save data lives in the browser's localStorage under `lairforge-proto`.
+
+## The Thorn-Crowned Regent (showpiece fight)
+
+`sovereign/` is a standalone 3D boss fight against Auremond, the Thorn-Crowned Regent. It has a two-phase boss with 11 moves, a phase cinematic, a shield parry with a riposte, a lock-on camera, touch controls and gamepad support. You can reach it from the title screen or at `/sovereign/`.
+
+- Models: `blender/build_models.py` builds the knight, the boss and the arena procedurally in Blender. Run `blender/export.sh` to rebuild `sovereign/assets/sovereign.glb` (needs `pip install bpy` and `npm i -g @gltf-transform/cli`).
+- Code: `sovereign/src/*`. Run `sovereign/build.sh` to build `sovereign/index.html`.
