@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Lairforge: The Thorn-Crowned Regent</title>
+<meta name="theme-color" content="#0b0906">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=EB+Garamond:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#e8dcc0;font-family:'EB Garamond',Georgia,serif;touch-action:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1s}
+#hud.on{opacity:1}
+#pbars{position:absolute;left:calc(22px + env(safe-area-inset-left));top:calc(18px + env(safe-area-inset-top));width:min(340px,42vw)}
+.bar{height:9px;background:rgba(0,0,0,.55);border:1px solid rgba(200,170,110,.35);margin-bottom:5px;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0;width:100%;transform-origin:left;transition:width .08s}
+.bar b{position:absolute;inset:0;width:100%;background:rgba(255,235,190,.55);transition:width .9s .35s}
+#hp i{background:linear-gradient(#b8302a,#6e1512)}#st i{background:linear-gradient(#5f9a4a,#2c5a24);}#hp{width:100%}#st{width:78%;height:7px}
+#flask{margin-top:4px;font:600 15px Cinzel,serif;color:#e7c27a;text-shadow:0 1px 3px #000;display:flex;align-items:center;gap:6px}
+#flask span{display:inline-block;width:12px;height:16px;border-radius:3px 3px 6px 6px;background:radial-gradient(circle at 50% 70%,#ffd98a,#c27a1f 60%,#4a2a08);box-shadow:0 0 8px #f5b54a88}
+#flask span.e{background:#2b2418;box-shadow:none}
+#boss{position:absolute;left:50%;bottom:calc(9vh + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,78vw);opacity:0;transition:opacity 1.2s}
+#boss.on{opacity:1}
+#bname{font:600 clamp(14px,2.1vw,19px) Cinzel,serif;letter-spacing:.06em;color:#efe2c4;text-shadow:0 2px 4px #000;margin-bottom:4px}
+#bhp{height:8px}#bhp i{background:linear-gradient(#a5261d,#5a0f0b)}
+#dmg{position:absolute;right:0;top:-2px;font:italic 15px 'EB Garamond',serif;color:#f4e7c8;opacity:0;transition:opacity .4s}
+#lock{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #f3e6c9;box-shadow:0 0 10px #ffd68a;display:none}
+#lock:after{content:'';position:absolute;inset:3px;border-radius:50%;background:#f3e6c9}
+#center{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+#big{font:700 clamp(30px,7vw,78px) Cinzel,serif;letter-spacing:.12em;opacity:0;transition:opacity 1.6s,letter-spacing 4s;text-shadow:0 0 30px #000}
+#big.on{opacity:1;letter-spacing:.2em}
+#big.death{color:#9c1c14}#big.win{color:#f1cf7a;text-shadow:0 0 25px #8a5a12,0 0 60px #000}
+#sub{font:italic clamp(15px,2.4vw,22px) 'EB Garamond',serif;opacity:0;transition:opacity 1.4s;margin-top:10px;color:#e6d6b0}#sub.on{opacity:1}
+.band{position:fixed;left:0;right:0;height:0;background:#000;transition:height .7s;z-index:5;pointer-events:none}#bandT{top:0}#bandB{bottom:0}
+body.cine .band{height:11vh}body.cine #hud{opacity:0}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:12vh;background:linear-gradient(transparent 40%,rgba(0,0,0,.75));z-index:10;transition:opacity 1.2s}
+#title h1{font:700 clamp(28px,6vw,64px) Cinzel,serif;margin:0;letter-spacing:.14em;color:#f0d79a;text-shadow:0 0 30px #7a4a0a,0 3px 6px #000;text-align:center}
+#title h2{font:italic clamp(15px,2.6vw,22px) 'EB Garamond',serif;margin:8px 0 26px;color:#d9c9a3;font-weight:400}
+.btn{pointer-events:auto;font:600 17px Cinzel,serif;letter-spacing:.12em;color:#f0e0bb;background:rgba(20,14,6,.6);border:1px solid #b08a46;padding:13px 34px;cursor:pointer;margin:5px;box-shadow:0 0 20px #00000088}
+.btn:hover{background:rgba(70,50,18,.7)}
+#load{font:italic 16px 'EB Garamond',serif;color:#cdb78a;margin-bottom:14px}
+#help{font-size:14px;color:#bba982;max-width:640px;text-align:center;line-height:1.5;margin-top:14px;padding:0 16px}
+#end{position:fixed;left:0;right:0;bottom:16vh;display:none;justify-content:center;z-index:9}
+#touch{position:fixed;inset:0;display:none;z-index:4}
+body.touch #touch{display:block}
+#stickZone{position:absolute;left:0;bottom:0;width:45%;height:70%}
+#stickBase{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(240,220,180,.25);background:rgba(0,0,0,.18);display:none}
+#stickKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(240,220,180,.35)}
+#tb{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:230px;height:230px}
+.tbtn{position:absolute;width:64px;height:64px;border-radius:50%;border:2px solid rgba(230,200,140,.5);background:rgba(15,10,4,.45);color:#f0e0bb;font:600 11px Cinzel,serif;display:flex;align-items:center;justify-content:center;text-align:center;letter-spacing:.04em}
+.tbtn.dn{background:rgba(200,150,60,.5)}
+.tbtn.lg{width:84px;height:84px;font-size:13px}
+#tpause{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:42px;height:42px;font-size:16px}
+#flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(transparent 40%,#7a0b06);opacity:0;z-index:3}
+#pflash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(#fff6d8 0%,transparent 60%);opacity:0;z-index:3;mix-blend-mode:screen}
+body.touch #boss{bottom:auto;top:calc(14px + env(safe-area-inset-top));left:auto;right:calc(74px + env(safe-area-inset-right));transform:none;width:min(44vw,420px)}
+@media (orientation:portrait){body.touch #boss{top:calc(72px + env(safe-area-inset-top));left:5vw;right:5vw;width:auto}}
+body.touch #bname{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);font:600 15px Cinzel,serif;color:#f4e3b8;text-shadow:0 0 8px #000;opacity:0;transition:opacity .2s}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="band" id="bandT"></div><div class="band" id="bandB"></div>
+<div id="flash"></div><div id="pflash"></div>
+<div id="hud">
+ <div id="pbars"><div class="bar" id="hp"><b></b><i></i></div><div class="bar" id="st"><i></i></div><div id="flask"></div></div>
+ <div id="boss"><div id="bname">Auremond, the Thorn-Crowned Regent</div><div class="bar" id="bhp"><b></b><i></i></div><div id="dmg"></div></div>
+ <div id="lock"></div>
+ <div id="prompt">Riposte</div>
+</div>
+<div id="center"><div id="big"></div><div id="sub"></div></div>
+<div id="end"></div>
+<div id="title">
+ <h1>The Thorn-Crowned Regent</h1>
+ <h2>A Lairforge showpiece battle</h2>
+ <div id="load">Forging the arena…</div>
+ <button class="btn" id="startBtn" style="display:none">Enter the Courtyard</button>
+ <div id="help"></div>
+</div>
+<div id="touch">
+ <div id="stickZone"><div id="stickBase"><div id="stickKnob"></div></div></div>
+ <div id="tb">
+  <div class="tbtn lg" data-a="light" style="right:0;bottom:0">Strike</div>
+  <div class="tbtn" data-a="heavy" style="right:92px;bottom:2px">Heavy</div>
+  <div class="tbtn" data-a="roll" style="right:6px;bottom:96px">Roll</div>
+  <div class="tbtn" data-a="parry" style="right:84px;bottom:80px">Parry</div>
+  <div class="tbtn" data-a="lock" style="right:160px;bottom:118px;width:52px;height:52px">Lock</div>
+  <div class="tbtn" data-a="flask" style="right:150px;bottom:30px;width:52px;height:52px">Flask</div>
+ </div>
+ <div class="tbtn" id="tpause" data-a="pause">II</div>
+</div>
