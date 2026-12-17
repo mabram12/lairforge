@@ -63,6 +63,7 @@ function frame(now){
   else if(mode==='title'){hub.t+=dt;hub.hero.position.set(0,0,14);camYaw+=dt*.08;cam.position.set(Math.sin(camYaw)*-28,12,Math.cos(camYaw)*-28);cam.lookAt(0,2,0);R.render(hub.scene,cam)}
   for(const k in tapped)delete tapped[k];for(const k in tTap)delete tTap[k];
 }
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!/claude|localhost/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 function start(d){if(d&&d.save&&d.save.cleared)Object.assign(save,d.save);requestAnimationFrame(frame)}
 window.claude?.hot?.snapshot?.(()=>({save}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
