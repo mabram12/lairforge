@@ -539,7 +539,7 @@ const fwd=y=>V(Math.sin(y),0,Math.cos(y));
 function startAct(name){const a=PA[name];if(a.stam){if(P.st<=0)return false;P.st=Math.max(-20,P.st-a.stam);P.stDelay=.9}P.act=name;P.at=0;P.hitDone=false;P.sfxI=0;P.healed=false;
  if(name==='roll'||name==='light1'||name==='light2'||name==='light3'||name==='heavy'||name==='riposte'){const ax=moveAxis();if(ax.m>.2&&name==='roll'){P.yaw=Math.atan2(...camRel(ax))}else if(lockOn&&name!=='roll'){P.yaw=Math.atan2(B.pos.x-P.pos.x,B.pos.z-P.pos.z)}else if(ax.m>.2)P.yaw=Math.atan2(...camRel(ax))}
  return true}
-function camRel(ax){const f=V(Math.sin(camYaw),0,Math.cos(camYaw)),r=V(-f.z,0,f.x);const d=f.multiplyScalar(ax.y).add(r.multiplyScalar(-ax.x));return[d.x,d.z]}
+function camRel(ax){const f=V(Math.sin(camYaw),0,Math.cos(camYaw)),r=V(-f.z,0,f.x);const d=f.multiplyScalar(ax.y).add(r.multiplyScalar(ax.x));return[d.x,d.z]}
 function canRiposte(){if(B.state!=='stag')return false;const d=P.pos.distanceTo(B.pos);const f=fwd(B.yaw),to=P.pos.clone().sub(B.pos).normalize();return d<4.2&&f.dot(to)>.35}
 function updatePlayer(dt){
  if(P.dead){P.at+=dt;P.rig.set(sample(PA.die.keys,P.at));P.rig.update(dt,10);return}
@@ -551,7 +551,8 @@ function updatePlayer(dt){
  const a=P.act?PA[P.act]:null;
  if(a){P.at+=dt;
   // root motion
-  (a.move||[]).forEach(([t0,t1,d])=>{if(P.at>t0&&P.at-dt<t1){const k=(Math.min(P.at,t1)-Math.max(P.at-dt,t0))/(t1-t0);P.pos.addScaledVector(fwd(P.yaw),d*k)}});
+  (a.move||[]).forEach(([t0,t1,d])=>{if(P.at>t0&&P.at-dt<t1){const k1=smooth(clamp((P.at-t0)/(t1-t0),0,1)),k0=smooth(clamp((P.at-dt-t0)/(t1-t0),0,1));P.pos.addScaledVector(fwd(P.yaw),d*(k1-k0))}});
+  P.vel.multiplyScalar(Math.exp(-dt*8));P.pos.addScaledVector(P.vel,dt);
   (a.sfx||[]).forEach(([t,s],i)=>{if(P.at>=t&&P.at-dt<t)SFX[s]()});
   if(a.heal&&!P.healed&&P.at>=a.heal){P.healed=true;P.hp=Math.min(P.maxHp,P.hp+48);SFX.flask();goldBurst(P.pos.clone().setY(1.2),30,2.5)}
   if(a.hit&&!P.hitDone&&P.at>=a.hit[0]&&P.at<=a.hit[1])playerHit(a.hit[2]);
@@ -561,6 +562,9 @@ function updatePlayer(dt){
   if(P.buf&&P.at>=(a.cancel||a.dur)&&!['hurt','down','riposte','flask'].includes(P.act)){
    const nb=P.buf;let next=null;if(nb==='light'){next=canRiposte()?'riposte':(P.act==='light1'?'light2':P.act==='light2'?'light3':'light1')}else if(nb==='heavy')next='heavy';else if(nb==='roll')next='roll';else if(nb==='parry')next='parry';
    if(next&&startAct(next)){P.buf=null;if(next==='riposte')beginRiposte();return}}
+  if(P.act==='hurt'&&P.buf==='roll'&&P.at>.28&&startAct('roll')){P.buf=null;return}
+  if(P.act&&a.cancel&&!['hurt','down','riposte','flask','roll'].includes(P.act)&&ax.m>.5&&P.at>=a.cancel+.08)P.at=a.dur;
+  if(P.act==='roll'&&ax.m>.5&&P.at>=.6)P.at=a.dur;
   if(P.at>=a.dur){P.act=null;P.inv=false;P.parrying=false}
   // small steering during the windup of attacks
   if(P.act&&P.at<.15&&ax.m>.2&&P.act!=='roll'&&!lockOn){const ty=Math.atan2(...camRel(ax));P.yaw+=angDiff(P.yaw,ty)*Math.min(1,dt*10)}
@@ -571,20 +575,30 @@ function updatePlayer(dt){
    else if(nb==='flask'){if(P.flasks>0){P.flasks--;ok=startAct('flask')}else ok=true}
    else ok=startAct(nb);if(ok)P.buf=null}
   if(!P.act){
-   const sp=ax.m*(lockOn?3.6:5.4);P.speed+=(sp-P.speed)*Math.min(1,dt*10);
-   if(ax.m>.1){const [dx,dz]=camRel(ax);const dir=V(dx,0,dz).normalize();P.pos.addScaledVector(dir,P.speed*dt);
-    const ty=lockOn?Math.atan2(B.pos.x-P.pos.x,B.pos.z-P.pos.z):Math.atan2(dx,dz);P.yaw+=angDiff(P.yaw,ty)*Math.min(1,dt*12)}
-   else if(lockOn){const ty=Math.atan2(B.pos.x-P.pos.x,B.pos.z-P.pos.z);P.yaw+=angDiff(P.yaw,ty)*Math.min(1,dt*8)}
-   P.ph+=dt*P.speed*1.9;
-   if(Math.floor(P.ph/Math.PI)!==P.lastStep&&P.speed>1){P.lastStep=Math.floor(P.ph/Math.PI);SFX.step()}
-   P.rig.set(locoPose(P.ph,clamp(P.speed/5.4,0,1),G.t))}
+   const maxS=lockOn?3.9:5.6;let want=V();
+   if(ax.m>.08){const [dx,dz]=camRel(ax);want.set(dx,0,dz).normalize().multiplyScalar(maxS*ax.m)}
+   const acc=want.lengthSq()>P.vel.lengthSq()?12:9;P.vel.lerp(want,1-Math.exp(-dt*acc));P.pos.addScaledVector(P.vel,dt);P.speed=P.vel.length();
+   const prevYaw=P.yaw;
+   if(lockOn){const ty=Math.atan2(B.pos.x-P.pos.x,B.pos.z-P.pos.z);P.yaw+=angDiff(P.yaw,ty)*Math.min(1,dt*10)}
+   else if(P.speed>.3){const ty=Math.atan2(P.vel.x,P.vel.z);P.yaw+=angDiff(P.yaw,ty)*Math.min(1,dt*11)}
+   P.turn=lerp(P.turn||0,clamp(angDiff(prevYaw,P.yaw)/Math.max(dt,1e-3),-4,4),Math.min(1,dt*8));
+   const sk=clamp(P.speed/5.6,0,1);P.ph+=dt*(1.2+P.speed*1.75);
+   if(Math.floor(P.ph/Math.PI)!==P.lastStep&&P.speed>.8){P.lastStep=Math.floor(P.ph/Math.PI);SFX.step()}
+   const pose=locoPose(P.ph,sk,G.t);
+   // lean into turns
+   pose.chest=[pose.chest[0],pose.chest[1],(pose.chest[2]||0)-P.turn*.05*sk];pose.hips=[pose.hips[0],pose.hips[1],-P.turn*.04*sk];
+   if(lockOn&&P.speed>.3){// strafe: point the legs along the movement, keep the torso on the boss
+    const rel=angDiff(P.yaw,Math.atan2(P.vel.x,P.vel.z)),back=Math.abs(rel)>1.9;const legYaw=clamp(back?angDiff(Math.PI,rel):rel,-1.1,1.1);
+    if(back)P.ph-=2*dt*(1.2+P.speed*1.75);
+    pose.hips=[pose.hips[0],pose.hips[1]+legYaw*.7,pose.hips[2]];pose.spine=[pose.spine[0],-legYaw*.4,0];pose.chest=[pose.chest[0],pose.chest[1]-legYaw*.3,pose.chest[2]]}
+   P.rig.set(pose)}
  }
  // stamina
  P.stDelay=(P.stDelay||0)-dt;if(P.stDelay<=0&&!P.act)P.st=Math.min(100,P.st+dt*48);else if(P.stDelay<=0)P.st=Math.min(100,P.st+dt*20);
  collide(P.pos,.45);P.rig.update(dt,P.act==='roll'?24:18);
  // roll somersault on the hips (applied after smoothing)
  if(P.act==='roll'){const k=clamp((P.at-.06)/.44,0,1);P.rig.j.hips.rotation.x+=smooth(k)*TAU}
- P.o.position.copy(P.pos);P.o.rotation.y=P.yaw;
+ P.vy=P.vy===undefined?P.yaw:P.vy+angDiff(P.vy,P.yaw)*Math.min(1,dt*(P.act?26:16));P.o.position.copy(P.pos);P.o.rotation.y=P.vy;
  capeUpdate(P.cape,G.t,clamp(P.speed/5.4,0,1)+(P.act==='roll'?.8:0),0);
  const A=P.bladeA.getWorldPosition(V()),Bp=P.bladeB.getWorldPosition(V());P.trail.push(A,Bp,!!(P.act&&PA[P.act].hit&&P.at>PA[P.act].hit[0]-.08&&P.at<PA[P.act].hit[1]+.04));
 }
@@ -718,6 +732,8 @@ function updateCamera(dt){if(!P)return;if(G.camOv){cam.position.copy(G.camOv[0])
  if(G.cine&&G.cine.kind==='phase'){const t=G.cine.t,a=B.yaw+.6+t*.22,r=11-t*.6;const tgt=B.pos.clone().add(V(Math.sin(a)*r,2.2+t*.35,Math.cos(a)*r));camPos.lerp(tgt,1-Math.exp(-dt*3));camLook.lerp(B.pos.clone().setY(4.2),1-Math.exp(-dt*5));cam.position.copy(camPos);cam.lookAt(camLook);return}
  if(G.cine&&G.cine.kind==='ripo'){const side=fwd(P.yaw+1.25);const tgt=P.pos.clone().addScaledVector(side,3.6).addScaledVector(fwd(P.yaw),-1.6).setY(2.0);camPos.lerp(tgt,1-Math.exp(-dt*6));camLook.lerp(P.pos.clone().lerp(B.pos,.55).setY(2.2),1-Math.exp(-dt*8));cam.position.copy(camPos);cam.lookAt(camLook);return}
  if(G.state==='intro'){const t=G.t;const a=Math.PI+.9-t*.12,r=26-t*.9;camPos.set(Math.sin(a)*r,4+t*.25,Math.cos(a)*r-2);camLook.lerp(B.pos.clone().setY(3.5),1-Math.exp(-dt*2));cam.position.copy(camPos);cam.lookAt(camLook);return}
+ if(look.x||look.y)G.lookT=1.2;else G.lookT=Math.max(0,(G.lookT||0)-dt);
+ if(!lockOn&&!G.lookT&&P.speed>2.5&&!P.act){const d=angDiff(camYaw,P.yaw);if(Math.abs(d)<2.4)camYaw+=d*Math.min(1,dt*.9)}
  camYaw-=look.x*.0032;camPitch=clamp(camPitch+look.y*.0024,-.25,.95);look.x=look.y=0;
  if(lockOn&&!B.dead){const to=B.pos.clone().sub(P.pos);const ty=Math.atan2(to.x,to.z);camYaw+=angDiff(camYaw,ty)*Math.min(1,dt*6);const dd=to.length();camPitch+=((dd<6?.42:.22)-camPitch)*Math.min(1,dt*3)}
  const dist=lockOn?6.6:5.6,head=P.pos.clone().setY(1.55);
