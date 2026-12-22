@@ -13,7 +13,7 @@ const bg=document.createElement('canvas');bg.width=VW;bg.height=VH;
   PLATS.forEach(p=>{b.fillStyle='#3b3426';b.fillRect(p.x,p.y,p.w,12);b.fillStyle='#2c6a68';b.fillRect(p.x,p.y,p.w,3);b.strokeStyle='#241e14';b.lineWidth=3;for(let x=p.x+10;x<p.x+p.w;x+=28){b.beginPath();b.moveTo(x,p.y+12);b.quadraticCurveTo(x+6,p.y+30,x+rand(-6,10),p.y+rand(34,50));b.stroke()}});
 }
 const dk=document.createElement('canvas');dk.width=VW;dk.height=VH;const DX=dk.getContext('2d');
-function fit2d(){const d=Math.min(devicePixelRatio||1,2);c2.width=innerWidth*d;c2.height=innerHeight*d;const s=Math.min(innerWidth/VW,innerHeight/VH);s2={s:s*d,ox:(innerWidth-VW*s)/2*d,oy:(innerHeight-VH*s)/2*d}}
+function fit2d(){const d=ON_PS4?Math.min(1,720/innerHeight):Math.min(devicePixelRatio||1,2);c2.width=innerWidth*d;c2.height=innerHeight*d;const s=Math.min(innerWidth/VW,innerHeight/VH);s2={s:s*d,ox:(innerWidth-VW*s)/2*d,oy:(innerHeight-VH*s)/2*d}}
 let Hh,L,parts,ghosts;
 function resetMetro(){
   Hh={x:110,y:FLOOR-22,vx:0,vy:0,w:12,h:22,face:1,ground:true,coyote:0,buf:0,air:1,dash:0,dashCd:0,canDash:true,atk:0,atkCd:0,dir:'side',hits:new Set(),hp:has('vigor')?6:5,maxHp:has('vigor')?6:5,parry:0,shardT:0,inv:0,hurt:0,lamp:true,dead:false,t:0};
@@ -40,7 +40,7 @@ function hitL(d,x,y){
   return true;
 }
 function toTrans(p){L.state='trans';L.t=0;L.next=p;L.maw=L.maw&&{...L.maw,st:'down',t:0};L.roots=[];L.sweep=null;L.swoop=null;SFX.boom();shake=6;
-  if(p===2)cine('Lanternmaw stirs the roots','Phase two · the roots wake',2.8);else cine('It swallows the light','Final phase · its true eye opens only in darkness. Douse your lantern ('+(isTouch?'Lamp':'F')+')',3.6)}
+  if(p===2)cine('Lanternmaw stirs the roots','Phase two · the roots wake',2.8);else cine('It swallows the light','Final phase · its true eye opens only in darkness. Douse your lantern ('+keyName('douse')+')',3.6)}
 function chooseL(){
   const p=L.phase,o=p===1?['maw','maw','swoop']:p===2?['maw','swoop','spores','roots','sweep']:['maw','spores','roots','sweep','swoop'];
   const c=pick(o);L.state='busy';L.t=0;
@@ -138,7 +138,8 @@ function updateL(dt){
   if(L.state==='busy'&&!L.maw&&!L.swoop&&L.sporeT<=0&&!L.roots.length&&!L.sweep){L.state='idle';L.t=0;L.cool=[rand(1.1,1.7),rand(.7,1.2),rand(.6,1.1)][L.phase-1]}
 }
 function light(x,y,r,a=1){const g=DX.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(.55,`rgba(0,0,0,${a*.7})`);g.addColorStop(1,'rgba(0,0,0,0)');DX.fillStyle=g;DX.fillRect(x-r,y-r,r*2,r*2)}
-function glow(x,y,r,c){const g=X.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=g;X.fillRect(x-r,y-r,r*2,r*2)}
+const GLOWS={};
+function glow(x,y,r,c){if(ON_PS4){let s=GLOWS[c];if(!s){s=GLOWS[c]=document.createElement('canvas');s.width=s.height=32;const q=s.getContext('2d'),h=q.createRadialGradient(16,16,0,16,16,16);h.addColorStop(0,c);h.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=h;q.fillRect(0,0,32,32)}X.drawImage(s,x-r,y-r,r*2,r*2);return}const g=X.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=g;X.fillRect(x-r,y-r,r*2,r*2)}
 function drawHero(H,alpha=1){X.save();X.globalAlpha=alpha;X.translate(H.x+H.w/2,H.y+H.h);X.scale(H.face,1);
   X.fillStyle='#2c6a68';X.beginPath();X.moveTo(-7,0);X.lineTo(7,0);X.lineTo(5,-15);X.lineTo(-5,-15);X.fill();
   X.fillStyle='#173b41';X.beginPath();X.moveTo(-6,-14);X.lineTo(-9,-2);X.lineTo(-3,-12);X.fill();

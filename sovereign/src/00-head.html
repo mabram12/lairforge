@@ -63,6 +63,8 @@ body.touch #boss{bottom:auto;top:calc(14px + env(safe-area-inset-top));left:auto
 @media (orientation:portrait){body.touch #boss{top:calc(72px + env(safe-area-inset-top));left:5vw;right:5vw;width:auto}}
 body.touch #bname{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);font:600 15px Cinzel,serif;color:#f4e3b8;text-shadow:0 0 8px #000;opacity:0;transition:opacity .2s}
+.padfocus{outline:3px solid #fff3dc;outline-offset:3px;background:rgba(110,78,28,.85)!important}
+body.pad,body.pad *{cursor:none!important}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/"}}</script>
 </head>
@@ -97,3 +99,8 @@ body.touch #bname{font-size:12px;white-space:nowrap;overflow:hidden;text-overflo
  </div>
  <div class="tbtn" id="tpause" data-a="pause">II</div>
 </div>
+<script>
+// Plain script, so it also runs in browsers that can't load the game itself (such as the PS4's).
+(function(){var ok=false;try{var c=document.createElement('canvas');ok=!/PlayStation/i.test(navigator.userAgent)&&!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){}
+if(!ok)document.body.innerHTML='<div style="padding:15vh 24px;text-align:center;font-size:24px">This fight needs 3D graphics, which this browser does not have.<br>Play it on a computer or phone.<br><br><a style="color:#f1cf7a" href="../">Back to Lairforge</a></div>'})();
+</script>

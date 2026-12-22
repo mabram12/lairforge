@@ -20,12 +20,12 @@ const SFX={hit:()=>{tone(260,.08,'square',.05,120);noise(.09,.12,2500)},clink:()
 /* ---------- input ---------- */
 const keys={},tapped={},tHeld={},tTap={},stick={x:0,y:0};
 const BIND={attack:['KeyJ','M0'],dodge:['Space','ShiftLeft','ShiftRight','KeyK'],jump:['Space','KeyK','KeyZ'],dash:['ShiftLeft','ShiftRight','KeyL','KeyX'],lock:['KeyQ','Tab','M1','M2'],heal:['KeyR'],use:['KeyE','Enter'],douse:['KeyF'],pause:['Escape','KeyP'],skill:['KeyC'],focus:['ShiftLeft','ShiftRight']};
-const held=a=>(cineT>0&&a!=='pause')?false:BIND[a].some(c=>keys[c])||!!tHeld[a];
-const tap=a=>(cineT>0&&a!=='pause')?false:BIND[a].some(c=>tapped[c])||!!tTap[a];
-addEventListener('keydown',e=>{if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(!keys[e.code])tapped[e.code]=true;keys[e.code]=true});
-addEventListener('keyup',e=>{keys[e.code]=false});
+const held=a=>(cineT>0&&a!=='pause')?false:BIND[a].some(c=>keys[c])||!!tHeld[a]||!!padH[a];
+const tap=a=>(cineT>0&&a!=='pause')?false:BIND[a].some(c=>tapped[c])||!!tTap[a]||!!padT[a];
+addEventListener('keydown',e=>{const c=codeOf(e);if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(c))e.preventDefault();if(!keys[c])tapped[c]=true;keys[c]=true});
+addEventListener('keyup',e=>{keys[codeOf(e)]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
-function axis(){if(cineT>0)return{x:0,y:0};let x=(keys.KeyD?1:0)-(keys.KeyA?1:0),y=(keys.KeyW?1:0)-(keys.KeyS?1:0);if(mode!=='souls'&&mode!=='hub'){x+=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);y+=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0)}x+=stick.x;y+=stick.y;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}return{x,y}}
+function axis(){if(cineT>0)return{x:0,y:0};let x=(keys.KeyD?1:0)-(keys.KeyA?1:0),y=(keys.KeyW?1:0)-(keys.KeyS?1:0);if(mode!=='souls'&&mode!=='hub'){x+=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);y+=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0)}x+=stick.x;y+=stick.y;if(usingPad){x+=Pad.dx;y+=Pad.dy}else if(cursor){x+=cursorAuto.x||0;y+=cursorAuto.y||0}const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}return{x,y}}
 
 /* ---------- UI helpers ---------- */
 let mode='title',paused=false,ended=false,camYaw=Math.PI,shake=0,hitstop=0,isTouch=false;
@@ -41,7 +41,7 @@ const TBTN={hub:[['use','Enter',1]],souls:[['lock','Lock'],['heal','Flask'],['sk
 
 /* ---------- three setup ---------- */
 const gl=$('gl');
-const R=new THREE.WebGLRenderer({canvas:gl,antialias:true});
+const R=HAS3D?new THREE.WebGLRenderer({canvas:gl,antialias:true}):{shadowMap:{},setPixelRatio(){},setSize(){},render(){}};
 R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;
 const cam=new THREE.PerspectiveCamera(55,1,.1,200);
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);

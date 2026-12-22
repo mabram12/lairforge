@@ -90,11 +90,16 @@ addEventListener('touchend',endT);addEventListener('touchcancel',endT);
 $('touch').addEventListener('touchstart',e=>{audioInit();for(const t of e.changedTouches){const b=t.target.closest&&t.target.closest('.tbtn');if(b){press(b.dataset.a);b.classList.add('dn');setTimeout(()=>b.classList.remove('dn'),140);e.preventDefault()}
   else if(!t.target.closest('#stickZone')&&!camTouch){camTouch={id:t.identifier,x:t.clientX,y:t.clientY}}}},{passive:false});
 // gamepad
-let padPrev={};
-function pollPad(){const gp=navigator.getGamepads?[...navigator.getGamepads()].find(g=>g):null;if(!gp)return null;const b=i=>gp.buttons[i]&&gp.buttons[i].pressed;
- const map={light:5,heavy:7,roll:1,parry:4,lock:11,flask:2,pause:9};for(const a in map){const v=b(map[a]);if(v&&!padPrev[a])press(a);padPrev[a]=v}
- const dz=v=>Math.abs(v)<.15?0:v;look.x+=dz(gp.axes[2]||0)*14;look.y+=dz(gp.axes[3]||0)*9;return{x:dz(gp.axes[0]),y:-dz(gp.axes[1])}}
-function moveAxis(){let x=(keys.KeyD?1:0)-(keys.KeyA?1:0),y=(keys.KeyW?1:0)-(keys.KeyS?1:0);const g=pollPad();if(g&&(g.x||g.y)){x=g.x;y=g.y}if(stick.x||stick.y){x=stick.x;y=stick.y}const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}return{x,y,m:Math.min(1,m)}}
+const PADMAP={light:['r1'],heavy:['r2'],roll:['circle','cross'],parry:['l1'],lock:['r3','l2'],flask:['square']};let usingPad=false;
+function usePad(on){if(usingPad===on)return;usingPad=on;document.body.classList.toggle('pad',on);if(on){isTouch=false;document.body.classList.remove('touch')}else{isTouch=TOUCHDEV;document.body.classList.toggle('touch',isTouch);Menu.clear()}showHelp()}
+function padFrame(now){Pad.poll();if(Pad.active)usePad(true);if(!usingPad)return;
+ if(!Pad.connected){usePad(false);if(G.state==='fight'&&!G.over&&!G.paused)togglePause();return}
+ for(const k in Pad.held)if(!Pad.was[k]){audioInit();break}
+ const root=G.state!=='fight'?$('title'):$('end').style.display==='flex'?$('end'):null;
+ if(root){if(G.paused&&Pad.hit('circle','options','touchpad'))togglePause();else Menu.update(root,now);return}
+ Menu.clear();for(const a in PADMAP)if(Pad.hit(...PADMAP[a]))press(a);
+ if(Pad.hit('options','touchpad'))press('pause');look.x+=Pad.rx*14;look.y+=Pad.ry*9}
+function moveAxis(){let x=(keys.KeyD?1:0)-(keys.KeyA?1:0),y=(keys.KeyW?1:0)-(keys.KeyS?1:0);if(usingPad&&(Pad.dx||Pad.dy)){x=Pad.dx;y=Pad.dy}if(stick.x||stick.y){x=stick.x;y=stick.y}const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}return{x,y,m:Math.min(1,m)}}
 
 /* =================== HUD =================== */
 function hud(){$('hp').querySelector('i').style.width=(P.hp/P.maxHp*100)+'%';$('hp').querySelector('b').style.width=(P.hp/P.maxHp*100)+'%';$('st').querySelector('i').style.width=P.st+'%';

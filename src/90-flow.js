@@ -10,7 +10,7 @@ function setupTouchButtons(){const b=$('btns');b.innerHTML='';const list=TBTN[mo
   tr.addEventListener('pointermove',e=>{if(e.pointerId!==cid)return;camYaw-=(e.clientX-cx)*.008;cx=e.clientX});
   const ce=e=>{if(e.pointerId===cid)cid=null};tr.addEventListener('pointerup',ce);tr.addEventListener('pointercancel',ce);
   $('tpause').addEventListener('click',()=>{if(mode==='hub')return;pause()});
-  addEventListener('touchstart',()=>{if(!isTouch){isTouch=true;showTouch()}},{passive:true});
+  addEventListener('touchstart',()=>{usePad(false);if(!isTouch){isTouch=true;showTouch()}},{passive:true});
 }
 function showTouch(){document.body.classList.toggle('touch',isTouch);$('touch').style.display=isTouch&&mode!=='title'?'block':'none';$('tpause').style.display=mode==='hub'?'none':'block';setupTouchButtons()}
 
@@ -31,9 +31,9 @@ function go(target,from){
   ended=false;paused=false;bannerT=0;cineT=0;document.body.classList.remove('cine');$('banner').style.opacity=0;if(shopOpen)closeShop();
   R.toneMapping=m==='souls'?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;R.toneMappingExposure=1.05;cam.fov=m==='souls'?50:55;cam.updateProjectionMatrix();document.body.classList.toggle('souls',m==='souls');
   hidePanel();$('title').style.display='none';shake=0;for(const k in tHeld)tHeld[k]=false;
-  const three=!TWO_D.includes(m);gl.style.display=three?'block':'none';c2.style.display=three?'none':'block';
-  $('help').textContent=HELP[m];$('prompt').style.display='none';
-  $('labels').style.display=m==='hub'?'block':'none';$('cards').style.display=m==='hub'?'flex':'none';
+  const three=HAS3D&&!TWO_D.includes(m);gl.style.display=three?'block':'none';c2.style.display=three?'none':'block';
+  showHelp();$('prompt').style.display='none';
+  $('labels').style.display=m==='hub'&&HAS3D?'block':'none';$('cards').style.display=m==='hub'?'flex':'none';
   $('boss').style.display=m==='hub'?'none':'block';$('pl').style.display=m==='hub'?'none':'block';
   $('stbar').style.display=$('hpbar').style.display=m==='souls'?'block':'none';$('flask').style.display=m==='souls'?'inline':'none';$('masks').style.display=$('lamp').style.display=TWO_D.includes(m)?'flex':'none';
   if(m==='hub')resetHub(from);else if(m==='souls')resetSouls(w.id);else if(m==='metro')resetMetro();else if(m==='orrery')resetOrrery();else if(m==='rhythm')resetRhythm();
@@ -44,12 +44,18 @@ function checkRot(){$('rot').style.display=TWO_D.includes(mode)&&innerHeight>inn
 function resize(){R.setSize(innerWidth,innerHeight,false);if(composer){composer.setSize(innerWidth,innerHeight);gradePass.uniforms.res.value.set(innerWidth,innerHeight)}cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();fit2d();checkRot()}
 addEventListener('resize',resize);resize();
 $('start').onclick=()=>{audio();go('hub')};$('qs').onclick=()=>{audio();go('warden')};$('qm').onclick=()=>{audio();go('hub');openShop()};
-document.querySelector('#title small').textContent='Best with keyboard and mouse. Touch controls appear on phones and tablets. Progress and embers are saved in this browser.';
+document.querySelector('#title small').textContent='Play with a keyboard and mouse, a PS4 or other controller, or touch on phones and tablets. Progress and embers are saved in this browser.';
+if(!HAS3D){document.body.classList.add('flat');gl.style.display='none';c2.style.display='block';
+  document.querySelector('#title p').textContent='This browser can\'t show 3D graphics, so this version has the three 2D fights: Lanternmaw, the Orrery Tyrant and the Choir Leviathan. The 3D hub and knights need a computer or phone. Win embers and spend them in the Forge.';
+  $('start').textContent='Choose a fight'}
+if(ON_PS4){let lastIn='none';['keydown','mousemove','mousedown','wheel'].forEach(t=>addEventListener(t,e=>{lastIn=t==='keydown'?'key '+e.keyCode:t},true));
+  // a photo of this line is enough to see what the console passes on
+  setInterval(()=>{if(mode==='title')document.querySelector('#title small').textContent='Controller detected: '+(Pad.connected?'yes':'no')+' · Last input: '+(Pad.connected&&Pad.lastRaw?Pad.lastRaw:lastIn)},300)}
 
 let last=performance.now();
 function frame(now){
   requestAnimationFrame(frame);
-  let dt=Math.min(.05,(now-last)/1000);last=now;
+  let dt=Math.min(.05,(now-last)/1000);last=now;padFrame(now,dt);
   if(tap('pause')&&!ended){if(shopOpen)closeShop();else if(paused){paused=false;hidePanel()}else pause()}
   if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').style.opacity=0}
   if(cineT>0){cineT-=dt;if(cineT<=0)document.body.classList.remove('cine')}
@@ -57,9 +63,9 @@ function frame(now){
     if(hitstop>0){hitstop-=dt;dt*=.15}
     if(cineT>0)dt*=.75;
     shake=Math.max(0,shake-dt*(TWO_D.includes(mode)?20:1.6));
-    if(mode==='hub')updateHub(dt);else if(mode==='souls')updateSouls(dt);else if(mode==='metro')updateMetro(dt);else if(mode==='orrery')updateOrrery(dt);else if(mode==='rhythm')updateRhythm(dt);
+    if(mode==='hub'){if(HAS3D)updateHub(dt)}else if(mode==='souls')updateSouls(dt);else if(mode==='metro')updateMetro(dt);else if(mode==='orrery')updateOrrery(dt);else if(mode==='rhythm')updateRhythm(dt);
   }
-  if(mode==='hub')R.render(hub.scene,cam);else if(mode==='souls'){gradePass.uniforms.time.value=now/1000;composer.render()}else if(mode==='metro')draw2d();else if(mode==='orrery')drawOrrery();else if(mode==='rhythm')drawRhythm();
+  if(!HAS3D&&(mode==='hub'||mode==='title'))drawFlat();else if(mode==='hub')R.render(hub.scene,cam);else if(mode==='souls'){gradePass.uniforms.time.value=now/1000;composer.render()}else if(mode==='metro')draw2d();else if(mode==='orrery')drawOrrery();else if(mode==='rhythm')drawRhythm();
   else if(mode==='title'){hub.t+=dt;hub.hero.position.set(0,0,14);camYaw+=dt*.08;cam.position.set(Math.sin(camYaw)*-28,12,Math.cos(camYaw)*-28);cam.lookAt(0,2,0);R.render(hub.scene,cam)}
   for(const k in tapped)delete tapped[k];for(const k in tTap)delete tTap[k];
 }
@@ -67,8 +73,4 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!/claude|l
 function start(d){if(d&&d.save&&d.save.cleared)Object.assign(save,d.save);requestAnimationFrame(frame)}
 window.claude?.hot?.snapshot?.(()=>({save}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__game={go,get mode(){return mode},get P(){return P},get W(){return W},get H(){return Hh},get L(){return L},get O(){return O},get OB(){return OB},get RY(){return RY},get RB(){return RB},save,keys,tapped,tTap,tHeld,hub,openShop};
-}
-</script>
-</body>
-</html>
+window.__game={go,Pad,get paused(){return paused},get usingPad(){return usingPad},get mode(){return mode},get P(){return P},get W(){return W},get H(){return Hh},get L(){return L},get O(){return O},get OB(){return OB},get RY(){return RY},get RB(){return RB},save,keys,tapped,tTap,tHeld,hub,openShop};

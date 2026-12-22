@@ -57,7 +57,7 @@ function renderTags(){hub.portals.forEach(p=>{const w=p.w;p.tag.innerHTML='';con
   hub.trophies.forEach(t=>{t.gem.visible=!!save.cleared[t.w.id]})}
 function renderCards(){const c=$('cards');c.innerHTML='';
   const shop=document.createElement('button');shop.className='card forge';shop.style.borderColor='#ff8a60';const sb=document.createElement('b'),s1=document.createElement('span'),s2=document.createElement('span');sb.textContent='The Forge';s1.textContent=save.embers+' embers';s2.textContent='Buy abilities';shop.append(sb,s1,s2);shop.onclick=()=>{audio();openShop()};c.appendChild(shop);
-  WORLDS.forEach(w=>{const d=document.createElement('button');d.className='card'+(w.id?'':' lock');d.style.borderColor=w.id?hex(w.color):'';const b=document.createElement('b'),s1=document.createElement('span'),s2=document.createElement('span');b.textContent=w.name;s1.textContent=w.boss;s2.textContent=w.genre+(w.id?'':' · soon');d.append(b,s1,s2);if(w.id&&save.cleared[w.id]){const e=document.createElement('em');e.textContent='Cleared';d.append(e)}if(w.id)d.onclick=()=>{audio();go(w.id)};else d.disabled=true;c.appendChild(d)})}
+  WORLDS.forEach(w=>{if(!HAS3D&&(!w.id||w.mode==='souls'))return;const d=document.createElement('button');d.className='card'+(w.id?'':' lock');d.style.borderColor=w.id?hex(w.color):'';const b=document.createElement('b'),s1=document.createElement('span'),s2=document.createElement('span');b.textContent=w.name;s1.textContent=w.boss;s2.textContent=w.genre+(w.id?'':' · soon');d.append(b,s1,s2);if(w.id&&save.cleared[w.id]){const e=document.createElement('em');e.textContent='Cleared';d.append(e)}if(w.id)d.onclick=()=>{audio();go(w.id)};else d.disabled=true;c.appendChild(d)})}
 function resetHub(from){const h=hub.hero;const p=from?hub.portals.find(p=>p.w.id===from):null;if(p){const dir=V(-p.pos.x,0,-p.pos.z).normalize();h.position.copy(p.pos).addScaledVector(dir,3.6);h.rotation.y=Math.atan2(dir.x,dir.z);camYaw=Math.atan2(p.pos.x,p.pos.z)+Math.PI}else{h.position.set(0,0,14);h.rotation.y=Math.PI;camYaw=Math.PI}cam.position.copy(h.position).add(V(0,5,8));renderTags();renderCards();updateWhere()}
 function updateHub(dt){
   hub.t+=dt;const h=hub.hero,a=axis();
@@ -79,7 +79,7 @@ function updateHub(dt){
     const lp=p.g.worldToLocal(h.position.clone());if(Math.abs(lp.z)<.9&&Math.abs(Math.abs(lp.x)-2.4)<.85){lp.x=Math.sign(lp.x)*(Math.abs(lp.x)<2.4?1.5:3.3);h.position.copy(p.g.localToWorld(lp))}
     if(Math.abs(lp.z)<.6&&Math.abs(lp.x)<1.9&&!p.open){lp.z=lp.z<0?-.6:.6;h.position.copy(p.g.localToWorld(lp))}
     if(dd<4.8)near=p;if(p.open&&Math.abs(lp.z)<.35&&Math.abs(lp.x)<1.8)near={enter:p}});
-  const pr=$('prompt');const k=isTouch?'Tap Enter':'Press E';
+  const pr=$('prompt');const k=keyName('use');
   if(near&&near.enter){go(near.enter.w.id);return}
   if(near&&near.forge){pr.style.display='block';pr.textContent=k+' to open the Forge shop';if(tap('use')){openShop();return}}
   else if(near){pr.style.display='block';pr.textContent=near.open?k+' to enter '+near.w.name+' and face '+near.w.boss:'Your own worlds will be forged here';if(near.open&&tap('use')){go(near.w.id);return}}else pr.style.display='none';

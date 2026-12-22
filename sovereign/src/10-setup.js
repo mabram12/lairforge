@@ -12,7 +12,8 @@ const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-
 const angDiff=(a,b)=>{let d=(b-a)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d};
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const smooth=t=>t*t*(3-2*t);
-const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window;
+const TOUCHDEV=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window;
+let isTouch=TOUCHDEV;
 const LOW=isTouch||innerWidth<900;
 
 /* ---------- renderer ---------- */

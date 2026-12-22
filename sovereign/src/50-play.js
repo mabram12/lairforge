@@ -216,7 +216,7 @@ function updateCamera(dt){if(!P)return;if(G.camOv){cam.position.copy(G.camOv[0])
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);composer.setSize(w,h);cam.aspect=w/h;cam.fov=w<h?68:50;cam.updateProjectionMatrix();grade.uniforms.res.value.set(w,h);bloom.resolution.set(w/2,h/2)}
 addEventListener('resize',resize);
 let last=performance.now(),fpsA=60;
-function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;fpsA=fpsA*.95+(1/Math.max(dt,.001))*.05;
+function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;fpsA=fpsA*.95+(1/Math.max(dt,.001))*.05;padFrame(now);
  if(G.paused){composer.render();return}
  if(G.hitstop>0){G.hitstop-=dt;dt*=.05}
  if(G.slowT>0){G.slowT-=dt;dt*=G.slow;if(G.slowT<=0)G.slow=1}
@@ -242,7 +242,8 @@ function togglePause(){G.paused=!G.paused;const e=$('end');if(G.paused){if(docum
   b('Resume',()=>{togglePause()});b('Restart',()=>location.reload());b('Return to Lairforge',()=>location.href='../')}else{e.style.display='none';last=performance.now()}}
 
 /* =================== boot =================== */
-$('help').innerHTML=isTouch?'Left thumb moves · drag right side to look · Strike, Heavy, Roll, <b>Parry</b> with the shield, Lock, Flask':'WASD move · mouse look · <b>LMB</b> strike · <b>RMB</b> heavy · <b>Space</b> roll · <b>Q</b> parry · <b>Tab</b> or <b>MMB</b> lock-on · <b>R</b> flask · gamepad supported<br>Parry a golden blade with your shield, then strike for a riposte';
+function showHelp(){$('help').innerHTML=usingPad?'Left stick move · right stick look · <b>R1</b> strike · <b>R2</b> heavy · <b>○</b> roll · <b>L1</b> parry · <b>R3</b> lock-on · <b>□</b> flask · <b>OPTIONS</b> pause<br>Parry a golden blade with your shield, then strike for a riposte':isTouch?'Left thumb moves · drag right side to look · Strike, Heavy, Roll, <b>Parry</b> with the shield, Lock, Flask':'WASD move · mouse look · <b>LMB</b> strike · <b>RMB</b> heavy · <b>Space</b> roll · <b>Q</b> parry · <b>Tab</b> or <b>MMB</b> lock-on · <b>R</b> flask · gamepad supported<br>Parry a golden blade with your shield, then strike for a riposte';}
+showHelp();addEventListener('keydown',()=>usePad(false));addEventListener('touchstart',()=>usePad(false),{passive:true});addEventListener('mousemove',e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>4)usePad(false)});
 if(isTouch)document.body.classList.add('touch');
 buildTextures();
 SPK=new Particles(900,TX.dot,THREE.AdditiveBlending);SMK=new Particles(500,TX.dot,THREE.NormalBlending);AMB=new Particles(900,TX.dot,THREE.AdditiveBlending);
@@ -264,6 +265,6 @@ function loadJsonCopy(){fetch('assets/sovereign.json').then(r=>{if(!r.ok)throw n
 fetch('assets/sovereign.glb',{method:'HEAD'}).then(r=>{if(r.ok)loader.load('assets/sovereign.glb',onGltf,prog,loadJsonCopy);else loadJsonCopy()}).catch(loadJsonCopy);
 $('startBtn').onclick=()=>{audioInit();$('title').style.opacity=0;setTimeout(()=>$('title').style.display='none',1200);G.state='fight';G.t=0;camYaw=Math.PI;camPos.set(0,3.4,19);
  $('hud').classList.add('on');setTimeout(()=>{$('boss').classList.add('on')},1400);musicStart();setTimeout(()=>SFX.roar(),900);B.idle=2.5;
- if(!isTouch&&gl.requestPointerLock)gl.requestPointerLock()};
+ if(!isTouch&&!usingPad&&gl.requestPointerLock)gl.requestPointerLock()};
 requestAnimationFrame(frame);
 window.__G=G;window.__dbg={get P(){return P},get B(){return B},SFX,PA,BMOVES,startPhase2,parrySuccess,cam,THREE,setLock:v=>lockOn=v,R,press};

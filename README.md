@@ -4,9 +4,11 @@ A browser prototype of a boss-battle game. You walk around a hub, step through p
 
 ## Play
 
-Open `index.html` in a browser. It loads Three.js r149 from jsDelivr, so it needs an internet connection. If your browser blocks ES modules on `file://`, serve the folder instead, for example with `python3 -m http.server`.
+Open `index.html` in a browser. Three.js r149 is built into the page. Only the Regent fight still loads it from jsDelivr.
 
-Controls are listed in-game, top right. Keyboard and mouse work best. Touch controls appear on phones and tablets.
+Controls are listed in-game, top right. Keyboard and mouse work best. Touch controls appear on phones and tablets. A PS4 controller works in every menu and fight, including the Regent.
+
+Browsers without WebGL, such as the PS4's, get a version with only the three 2D fights and the Forge. If the PS4 doesn't pass the controller to the page, the hero follows the pointer instead. This hasn't been tested on a console.
 
 ## What's in it
 
@@ -24,12 +26,16 @@ All art and textures are generated in code. There are no external assets apart f
 
 ## Code layout
 
-The game is one page. It's split into files in `src/`, which `build.sh` joins in filename order into `index.html`:
+The game is one page. It's split into files in `src/`, which `build.sh` joins in filename order, bundles with Three.js (needs Node) and writes to `index.html`:
 
 | File | Contents |
 |---|---|
-| `00-head.html` | Markup, CSS, import map |
+| `00-head.html` | Markup, CSS |
+| `01-imports.js` | Three.js imports |
+| `05-pad.js` | Game controller input and menu navigation |
+| `06-has3d.js` | WebGL check |
 | `10-core.js` | Helpers, save data, audio, input, renderer |
+| `15-controller.js` | Controller button maps, PS4 pointer fallback |
 | `20-hub.js` | Hub world, portals, world list |
 | `30-souls-world.js` | Procedural textures, armoured models, gothic arena |
 | `31-souls-combat.js` | 3D combat, boss movesets, phase cinematics |

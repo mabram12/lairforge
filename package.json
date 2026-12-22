@@ -1,0 +1,9 @@
+{
+  "name": "lairforge",
+  "private": true,
+  "description": "Build tools for Lairforge. Run ./build.sh.",
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "three": "0.149.0"
+  }
+}
