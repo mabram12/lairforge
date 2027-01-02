@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Lairforge: Parry Trials</title>
+<meta name="claude:search" content="Lairforge Parry Trials is a playable browser game with two alien boss fights built around parrying. The Ninefold Witness is a 3D duel in the style of Sekiro with posture and deathblows. The Loom That Remembers is a 2D side-view fight in the style of Nine Sols with qi charges, talismans and charged counters. Dark, glowing 3D graphics with keyboard, touch and controller support.">
+<meta name="theme-color" content="#04070c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#04070c;color:#e9e4d8;font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2,.disp{font-family:Marcellus,Georgia,serif;font-weight:400;letter-spacing:.04em}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.hide{display:none!important}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}
+#hud.on{opacity:1}
+#bossbox{position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(620px,72vw);text-align:center}
+#bname{font-family:Marcellus,serif;font-size:17px;letter-spacing:.14em;text-shadow:0 1px 8px #000}
+#bsub{font-size:11px;opacity:.6;letter-spacing:.08em;margin-bottom:5px}
+.bar{position:relative;height:9px;background:#0009;border:1px solid #fff2;overflow:hidden}
+.bar i{position:absolute;inset:0;transform-origin:left;display:block}
+#bhp i.f{background:linear-gradient(#d8372c,#8f1712)}
+#bhp i.g{background:#e9e4d8;opacity:.75}
+#bpost{height:6px;margin:6px auto 0;width:78%;border-color:#fff1}
+#bpost i{transform-origin:center;background:linear-gradient(90deg,#ffb42e,#fff1a8,#ffb42e)}
+#bpost.hot i{background:linear-gradient(90deg,#ff5a1f,#ffd36a,#ff5a1f);box-shadow:0 0 12px #ff7a2a}
+#pips{position:absolute;left:-26px;top:22px;display:flex;flex-direction:column;gap:5px}
+#pips b{width:11px;height:11px;border-radius:50%;background:#e2382b;box-shadow:0 0 8px #e2382b;display:block}
+#pips b.off{background:#0008;box-shadow:none;border:1px solid #fff3}
+#pbox{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));width:min(300px,38vw)}
+#php{height:11px}
+#php i.f{background:linear-gradient(#7fe0b4,#2f9c76)}
+#php i.g{background:#c9d6cf;opacity:.55}
+#ppost{height:6px;margin-top:6px}
+#ppost i{transform-origin:center;background:linear-gradient(90deg,#ffb42e,#fff1a8,#ffb42e)}
+#qi{display:flex;gap:6px;margin-top:8px}
+#qi b{width:15px;height:15px;transform:rotate(45deg);border:1px solid #9fe8c9;display:block;transition:background .15s,box-shadow .15s}
+#qi b.on{background:#9fe8c9;box-shadow:0 0 10px #62ffc0}
+#heal{margin-top:8px;font-size:12px;opacity:.85;letter-spacing:.05em}
+#peril{position:absolute;left:50%;top:27%;width:92px;height:92px;margin:-46px;opacity:0;filter:drop-shadow(0 0 14px #ff2a1a)}
+#peril.go{animation:per .75s ease-out}
+@keyframes per{0%{opacity:0;transform:scale(2.2)}18%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(.9)}}
+#call{position:absolute;left:50%;top:38%;transform:translateX(-50%);font-family:Marcellus,serif;font-size:22px;letter-spacing:.3em;white-space:nowrap;opacity:0;text-shadow:0 0 18px currentColor}
+#call.go{animation:call .9s ease-out}
+@keyframes call{0%{opacity:0;letter-spacing:.8em}15%{opacity:1;letter-spacing:.3em}75%{opacity:1}100%{opacity:0}}
+#hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);font-size:14px;letter-spacing:.12em;text-align:center;text-shadow:0 1px 6px #000;opacity:0;transition:opacity .25s;max-width:90vw}
+#hint.on{opacity:1}
+#hint b{color:#ff5a4a;font-weight:600}
+.cine{position:fixed;left:0;right:0;height:0;background:#000;transition:height .5s;pointer-events:none}
+.cine.t{top:0}.cine.b{bottom:0}
+body.cine .cine{height:9vh}
+#title{position:fixed;left:0;right:0;top:34%;text-align:center;pointer-events:none;opacity:0;transition:opacity .8s}
+#title.on{opacity:1}
+#title h2{font-size:clamp(26px,5vw,52px);margin:0;letter-spacing:.2em;text-shadow:0 0 30px #000}
+#title p{margin:6px 0 0;letter-spacing:.3em;font-size:13px;opacity:.75}
+/* menu */
+#menu,#end{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 40%,#0a1520e0,#020408f5);overflow:auto;touch-action:pan-y}
+#menu h1{font-size:clamp(30px,6vw,56px);margin:0;line-height:1.05}
+#menu .sub{opacity:.7;margin:8px 0 22px;text-align:center;max-width:620px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:min(880px,100%)}
+@media(max-width:640px){.cards{grid-template-columns:1fr}#menu{justify-content:flex-start}}
+.card{text-align:left;padding:20px 22px;border:1px solid #fff2;background:#0a121bcc;transition:border-color .2s,transform .2s;display:block;width:100%}
+.card:hover,.card:focus-visible{border-color:#fff8;transform:translateY(-2px);outline:0}
+.card .k{font-size:12px;letter-spacing:.16em;opacity:.65}
+.card h2{margin:4px 0 6px;font-size:24px}
+.card p{margin:0 0 8px;opacity:.82;font-size:14px}
+.card ul{margin:0;padding-left:18px;font-size:13px;opacity:.75}
+.card.a{box-shadow:inset 3px 0 #ffc45a}.card.b{box-shadow:inset 3px 0 #6fe3b5}
+.card .done{float:right;font-size:12px;color:#ffc45a;letter-spacing:.1em}
+#keys{margin-top:18px;font-size:12.5px;opacity:.7;text-align:center;max-width:760px;line-height:1.7}
+#keys kbd{border:1px solid #fff4;padding:1px 6px;font:inherit;border-radius:3px}
+#menu a{color:inherit;opacity:.7;font-size:13px;margin-top:14px}
+#end{background:#020408c8;opacity:0;transition:opacity .8s;pointer-events:none}
+#end.on{opacity:1;pointer-events:auto}
+#end h2{font-size:clamp(30px,7vw,64px);margin:0;letter-spacing:.25em;text-align:center}
+#end p{opacity:.75;margin:10px 0 22px;text-align:center}
+.btn{padding:12px 26px;border:1px solid #fff5;margin:5px;letter-spacing:.12em;min-height:44px}
+.btn:hover,.btn:focus-visible{background:#fff2;outline:0}
+/* touch */
+#touch{position:fixed;inset:0;pointer-events:none;display:none}
+body.touch.play #touch{display:block}
+#stick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:70px;width:130px;height:130px;border-radius:50%;border:1px solid #fff3;background:#0004;pointer-events:auto}
+#nub{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fff3}
+.tb{position:absolute;width:62px;height:62px;border-radius:50%;border:1px solid #fff5;background:#0005;pointer-events:auto;font-size:11px;letter-spacing:.06em;display:flex;align-items:center;justify-content:center}
+.tb.dn{background:#fff4}
+#tA{right:96px;bottom:34px;width:76px;height:76px;border-color:#ffc45a}
+#tG{right:22px;bottom:100px;width:76px;height:76px;border-color:#9fe8c9}
+#tD{right:180px;bottom:26px}#tJ{right:108px;bottom:120px}#tH{right:24px;bottom:186px;width:50px;height:50px}#tT{right:184px;bottom:100px;border-color:#6fe3b5}
+#tP{right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:44px;height:44px}
+body.touch #pbox{left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));width:min(250px,32vw)}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="cine t"></div><div class="cine b"></div>
+<div id="hud">
+ <div id="bossbox"><div id="bname"></div><div id="bsub"></div>
+  <div class="bar" id="bhp"><i class="g"></i><i class="f"></i></div>
+  <div class="bar" id="bpost"><i></i></div><div id="pips"></div></div>
+ <div id="pbox"><div class="bar" id="php"><i class="g"></i><i class="f"></i></div>
+  <div class="bar" id="ppost"><i></i></div><div id="qi"></div><div id="heal"></div></div>
+ <svg id="peril" viewBox="0 0 100 100" fill="none" stroke="#ff3a2a" stroke-width="6" stroke-linecap="round"><path d="M50 8a42 42 0 1 1-36 20"/><path d="M50 26v30"/><path d="M30 44l20 14 20-14"/><circle cx="50" cy="76" r="3.5" fill="#ff3a2a"/></svg>
+ <div id="call"></div><div id="hint"></div>
+</div>
+<div id="title"><h2></h2><p></p></div>
+<div id="touch">
+ <div id="stick"><div id="nub"></div></div>
+ <button class="tb" id="tA">STRIKE</button><button class="tb" id="tG">PARRY</button><button class="tb" id="tD">DASH</button><button class="tb" id="tJ">JUMP</button><button class="tb" id="tH">HEAL</button><button class="tb" id="tT">SEAL</button><button class="tb" id="tP">II</button>
+</div>
+<div id="end"><h2></h2><p></p><div><button class="btn hide" id="resume">Resume</button><button class="btn" id="again">Fight again</button><button class="btn" id="back">Choose a trial</button></div></div>
+<div id="menu">
+ <h1>Parry Trials</h1>
+ <p class="sub">Two things that were never taught what a sword is. Neither can be out-hit. Both can be answered.</p>
+ <div class="cards">
+  <button class="card a" id="goA"><span class="done" id="doneA"></span><div class="k">THE HOLLOW MERIDIAN · 3D DUEL</div><h2>The Ninefold Witness</h2>
+   <p>Deflect at the moment of contact to crack its posture. Fill the bar and take a deathblow. It needs two.</p>
+   <ul><li>Holding guard only blocks, and blocking breaks you</li><li>Red sigil: jump the horizon, step into the needle, dash out of the unmaking</li></ul></button>
+  <button class="card b" id="goB"><span class="done" id="doneB"></span><div class="k">THE DROWNED LOOM · 2D SIDE VIEW</div><h2>The Loom That Remembers</h2>
+   <p>A clean parry costs nothing and fills a qi charge. Spend qi on a seal that turns your bruising into real damage.</p>
+   <ul><li>A late parry still saves you, as a wound that heals back</li><li>Crimson attacks ignore parries: hold parry to charge, release as it lands</li></ul></button>
+ </div>
+ <div id="keys"></div>
+ <a id="home" href="../">Back to Lairforge</a>
+</div>

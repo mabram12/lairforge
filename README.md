@@ -55,3 +55,15 @@ Save data lives in the browser's localStorage under `lairforge-proto`.
 
 - Models: `blender/build_models.py` builds the knight, the boss and the arena procedurally in Blender. Run `blender/export.sh` to rebuild `sovereign/assets/sovereign.glb` (needs `pip install bpy` and `npm i -g @gltf-transform/cli`).
 - Code: `sovereign/src/*`. Run `sovereign/build.sh` to build `sovereign/index.html`.
+
+## Parry Trials (two alien parry bosses)
+
+`parry/` is a standalone page with two boss fights built around parrying. You can reach it from the title screen or at `/parry/`. It has its own renderer (bloom, mirror floor, shader skies), and every model is built in code.
+
+| Boss | Style | What a parry gives you |
+|---|---|---|
+| The Ninefold Witness | 3D duel, Sekiro-style | A deflect at the moment of contact fills its posture bar. A full bar opens a deathblow, and it needs two. Holding guard only blocks, which fills your own posture. Red-sigil attacks need a jump, a step into the thrust, or a dash out. |
+| The Loom That Remembers | 2D side view, Nine Sols-style | A clean parry costs nothing and fills a qi charge. A late parry turns the hit into a wound that heals back. Sword hits bruise the boss, and a seal (costs qi) turns the bruising into real damage. Crimson attacks need a charged counter: hold parry, release as it lands. |
+
+- Code: `parry/src/*`. Run `parry/build.sh` to build `parry/index.html` (Three.js is bundled in, so the page is one file).
+- Winning either fight adds 400 embers to the same save the main game uses.
